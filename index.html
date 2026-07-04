@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Painel de Vendas 2026</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0b1220;--card:#141e33;--card2:#1a2742;--txt:#f1f5fb;--mut:#8fa2c4;
+ --green:#22c55e;--amber:#f59e0b;--red:#ef4444;--blue:#3b82f6}
+html{font-size:min(1vw,1.85vh)}
+html,body{width:100vw;height:100vh;overflow:hidden;background:var(--bg);color:var(--txt);
+ font-family:'Segoe UI',Roboto,Arial,sans-serif;cursor:none}
+.screen{display:none;flex-direction:column;width:100vw;height:100vh;padding:1.2rem 1.6rem}
+.screen.active{display:flex}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem}
+header h1{font-size:2.1rem;font-weight:700;letter-spacing:.05rem}
+header h1 span{color:var(--blue)}
+.hinfo{text-align:right;color:var(--mut);font-size:1.1rem;line-height:1.4}
+.hinfo b{color:var(--txt);font-size:1.3rem}
+.dots{position:fixed;bottom:.8rem;left:50%;transform:translateX(-50%);display:flex;gap:.5rem;z-index:9}
+.dot{width:.7rem;height:.7rem;border-radius:50%;background:#33415e;transition:.3s}
+.dot.on{background:var(--blue);transform:scale(1.3)}
+.ok{color:var(--green)}.warn{color:var(--amber)}.bad{color:var(--red)}
+.bg-ok{background:var(--green)}.bg-warn{background:var(--amber)}.bg-bad{background:var(--red)}
+
+/* TELA 1 */
+.t1-top{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:1rem;margin-bottom:1rem}
+.kpi{background:var(--card);border-radius:1rem;padding:1.1rem 1.4rem;display:flex;flex-direction:column;justify-content:center}
+.kpi .lbl{font-size:1rem;color:var(--mut);text-transform:uppercase;letter-spacing:.08rem}
+.kpi .val{font-size:3.2rem;font-weight:800;line-height:1.1}
+.kpi .sub{font-size:1.05rem;color:var(--mut)}
+.kpi.main{background:linear-gradient(135deg,#182642,#101a30);border:.15rem solid var(--amber)}
+.kpi.main .val{font-size:4.6rem}
+.t1-mid{display:grid;grid-template-columns:repeat(6,1fr);gap:1rem;margin-bottom:1rem}
+.reg{background:var(--card);border-radius:1rem;padding:1rem;display:flex;flex-direction:column;gap:.4rem}
+.reg .nm{font-size:1.05rem;font-weight:600;color:var(--mut);text-transform:uppercase}
+.reg .pc{font-size:2.6rem;font-weight:800}
+.reg .vl{font-size:.98rem;color:var(--mut)}
+.bar{height:.8rem;background:#26334f;border-radius:.4rem;overflow:hidden;position:relative}
+.bar i{display:block;height:100%;border-radius:.4rem}
+.t1-bot{flex:1;background:var(--card);border-radius:1rem;padding:1rem 1.4rem;display:flex;flex-direction:column;min-height:0}
+.t1-bot h3{font-size:1.2rem;color:var(--mut);text-transform:uppercase;letter-spacing:.08rem;margin-bottom:.5rem}
+.chartwrap{flex:1;position:relative;min-height:0}
+
+/* TELA 2 */
+.rank{overflow:hidden;flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem 1.4rem;align-content:start}
+.rrow{display:grid;grid-template-columns:2.2rem 1fr 9rem 4.5rem;align-items:center;gap:.6rem;
+ background:var(--card);border-radius:.5rem;padding:.42rem .8rem}
+.rrow .pos{font-size:1rem;color:var(--mut);font-weight:700}
+.rrow .nm{font-size:1.05rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rrow .nm small{color:var(--mut);font-weight:400;font-size:.85rem}
+.rrow .pct{font-size:1.25rem;font-weight:800;text-align:right}
+.legend{display:flex;gap:2rem;justify-content:center;color:var(--mut);font-size:1rem;margin-top:.6rem}
+.legend i{display:inline-block;width:1rem;height:1rem;border-radius:.25rem;margin-right:.4rem;vertical-align:-.15rem}
+
+/* TELA 3 */
+.t3-grid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:1rem;min-height:0}
+.panel{overflow:hidden;background:var(--card);border-radius:1rem;padding:1rem 1.3rem;display:flex;flex-direction:column;min-height:0}
+.panel h3{font-size:1.25rem;text-transform:uppercase;letter-spacing:.08rem;margin-bottom:.7rem}
+.hl{flex:1;display:flex;flex-direction:column;gap:.5rem;justify-content:space-around;min-height:0;overflow:hidden}
+.hrow{min-height:0;display:grid;grid-template-columns:2.2rem 1fr 9rem 5rem;align-items:center;gap:.8rem;
+ background:var(--card2);border-radius:.6rem;padding:.5rem .9rem}
+.hrow .nm{font-size:1.2rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hrow .nm small{color:var(--mut);font-size:.95rem;font-weight:400}
+.hrow .vl{font-size:1.05rem;color:var(--mut);text-align:right}
+.hrow .pct{font-size:1.5rem;font-weight:800;text-align:right}
+.medal{font-size:1.4rem}
+.chan{display:flex;gap:1rem;flex:1;align-items:stretch}
+.chanc{flex:1;background:var(--card2);border-radius:.8rem;padding:1rem;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:.3rem}
+.chanc .nm{font-size:1rem;color:var(--mut);text-transform:uppercase}
+.chanc .pc{font-size:2.6rem;font-weight:800}
+.chanc .vl{font-size:.95rem;color:var(--mut)}
+footer{position:fixed;bottom:.7rem;right:1.6rem;color:#4d5f82;font-size:.9rem}
+</style>
+</head>
+<body>
+<script>const D={"regioes": [{"nome": "REGIÃO CENTRO OESTE", "total": 6180101, "meta_anual": 12048813.87, "meta_ac": 6075277.87, "pct": 101.7}, {"nome": "REGIÃO NORDESTE", "total": 3852456.77, "meta_anual": 9576222.62, "meta_ac": 4593210.62, "pct": 83.9}, {"nome": "REGIÃO NORTE", "total": 3747885.91, "meta_anual": 9265730.51, "meta_ac": 4420062.51, "pct": 84.8}, {"nome": "GRANDE SÃO PAULO", "total": 2509078.09, "meta_anual": 5145191.34, "meta_ac": 2543543.34, "pct": 98.6}, {"nome": "REGIÃO SUDESTE", "total": 7730663.93, "meta_anual": 18783337.82, "meta_ac": 9220181.82, "pct": 83.8}, {"nome": "REGIÃO SUL", "total": 8182665.44, "meta_anual": 19118234.84, "meta_ac": 9388386.84, "pct": 87.2}], "reps": [{"regiao": "CENTRO", "cod": 36, "nome": "LOPES DA SILVA REPRESENTAÇÕES", "meses": [126197.28, 158235.11, 179102.22, 274533.53, 91891.17, 165105.85], "total": 995065.16, "meta_anual": 2129000.39, "meta_ac": 1048344.39, "pct": 94.9}, {"regiao": "CENTRO", "cod": 101, "nome": "BRAGALUZ REPRESENTAÇÕES", "meses": [63949.71, 307349.54, 335014.46, 335435.52, 112280.35, 33828.92], "total": 1187858.5, "meta_anual": 3209035.25, "meta_ac": 1546523.25, "pct": 76.8}, {"regiao": "CENTRO", "cod": 112, "nome": "KOLLING & KOLLING", "meses": [361885.77, 403582.75, 424322.72, 558172.73, 418154.58, 380792.21], "total": 2546910.76, "meta_anual": 4097808.52, "meta_ac": 2145528.52, "pct": 118.7}, {"regiao": "CENTRO", "cod": 119, "nome": "N R VISNIESKI E CIA LTDA - ME", "meses": [19761.07, 82624.01, 59171.99, 81705.92, 7994.02, 27048.85], "total": 278305.86, "meta_anual": 408295.08, "meta_ac": 229075.08, "pct": 121.5}, {"regiao": "CENTRO", "cod": 562, "nome": "SUPREMA REPRESENTAÇÕES COMERCIAIS LTDA", "meses": [227729.42, 102309.57, 299008.44, 206168.37, 166933.72, 169811.2], "total": 1171960.72, "meta_anual": 2204674.63, "meta_ac": 1105806.63, "pct": 106.0}, {"regiao": "NORDESTE", "cod": 5, "nome": "J.M.R. AGUIAR REPRES. LTDA", "meses": [6836.21, 102068.74, 84593.06, 77280.4, 58670.78, 13788.3], "total": 343237.49, "meta_anual": 1399072.95, "meta_ac": 643216.95, "pct": 53.4}, {"regiao": "NORDESTE", "cod": 12, "nome": "JARBAS MARANHAO REPRES. LTDA.", "meses": [156368.01, 101748.63, 321020.68, 258830.1, 234134.43, 196061.04], "total": 1268162.89, "meta_anual": 2935868.64, "meta_ac": 1367084.64, "pct": 92.8}, {"regiao": "NORDESTE", "cod": 80, "nome": "CHELINS REPRESENTAÇÕES LTDA", "meses": [24348.77, 14203.36, 46358.81, 32273.83, 0, 31225.02], "total": 148409.79, "meta_anual": 690566.13, "meta_ac": 308578.13, "pct": 48.1}, {"regiao": "NORDESTE", "cod": 81, "nome": "SILVA REPRES. COMERCIAIS LTDA", "meses": [105909.57, 117167.28, 136466.13, 72559.87, 93062.11, 116375.43], "total": 641540.39, "meta_anual": 1694414.85, "meta_ac": 832418.85, "pct": 77.1}, {"regiao": "NORDESTE", "cod": 85, "nome": "D LARA REPRESENTAÇÕES LTDA", "meses": [85687.31, 21764.82, 52498.95, 99898.24, 90867.87, 35980.81], "total": 386698, "meta_anual": 895690.13, "meta_ac": 433894.13, "pct": 89.1}, {"regiao": "NORDESTE", "cod": 97, "nome": "SASSO REP DE AUT PCS PRODUTOS Q E LUB LT", "meses": [48061.55, 73967.93, 53714.96, 41474.64, 37429.41, 28232.19], "total": 282880.68, "meta_anual": 703357.48, "meta_ac": 362781.48, "pct": 78.0}, {"regiao": "NORDESTE", "cod": 113, "nome": "MORAES CUNHA COM E REPRESENTACOES LTDA", "meses": [68760.15, 30020.26, 174472.37, 158333.99, 28169.68, 93991.69], "total": 553748.14, "meta_anual": 657246.41, "meta_ac": 327574.41, "pct": 169.0}, {"regiao": "NORDESTE", "cod": 566, "nome": "MOITA REPRESENTAÇÕES LTDA", "meses": [52016.05, 66057.98, 28284.61, 10215.98, 71204.77, 0], "total": 227779.39, "meta_anual": 600006.03, "meta_ac": 317662.03, "pct": 71.7}, {"regiao": "NORTE", "cod": 83, "nome": "JTF COMERCIO E REPRESENTAÇÕES LTDA", "meses": [40106.6, 74998.1, 270496.05, 306094.48, 74850.62, 137455.17], "total": 904001.01, "meta_anual": 3011448.7, "meta_ac": 1314600.7, "pct": 68.8}, {"regiao": "NORTE", "cod": 95, "nome": "A M DE ALMEIDA & CIA LTDA", "meses": [73826.97, 119894.85, 148223.83, 63307.54, 93233.69, 27537.71], "total": 526024.59, "meta_anual": 1501907.82, "meta_ac": 735495.82, "pct": 71.5}, {"regiao": "NORTE", "cod": 108, "nome": "W NORTE REPRESENTACOES LTDA ME", "meses": [17868, 38301, 71706.55, 50536.86, 43256.02, 42122.04], "total": 263790.47, "meta_anual": 602649, "meta_ac": 282489, "pct": 93.4}, {"regiao": "NORTE", "cod": 124, "nome": "SULPARA REPRESENTACOES COM E SERV LTDA", "meses": [47760.83, 110870.29, 73220.65, 118563.2, 68586.11, 37972.68], "total": 456973.76, "meta_anual": 1047849.12, "meta_ac": 526893.12, "pct": 86.7}, {"regiao": "NORTE", "cod": 563, "nome": "RAIU REPRESENTAÇÕES COMERCIAIS LTDA", "meses": [227866.33, 156514.75, 199879.99, 383411.09, 279071.5, 98863.83], "total": 1345607.49, "meta_anual": 2358441.08, "meta_ac": 1201921.08, "pct": 112.0}, {"regiao": "NORTE", "cod": 564, "nome": "FERNANDES REPRESENTACOES LTDA", "meses": [27030.83, 59637.96, 53106.66, 56301.03, 10019.73, 45392.38], "total": 251488.59, "meta_anual": 743434.79, "meta_ac": 358662.79, "pct": 70.1}, {"regiao": "SÃO PAULO", "cod": 49, "nome": "TOP REI REPRES. S/C LTDA", "meses": [73104.52, 251291.45, 129446.77, 184866.49, 272506.27, 249162.15], "total": 1160377.65, "meta_anual": 2247869.97, "meta_ac": 1124641.97, "pct": 103.2}, {"regiao": "SÃO PAULO", "cod": 88, "nome": "Z.D.M.L. COM. REPRES. LTDA", "meses": [156369.58, 98756.34, 297325.82, 143390.5, 141384.18, 145669.16], "total": 982895.58, "meta_anual": 2029799.92, "meta_ac": 990091.92, "pct": 99.3}, {"regiao": "SÃO PAULO", "cod": 122, "nome": "A C DA SILVA REPRESENTACAO", "meses": [26463.92, 2249.2, 17992.4, 9832.08, 9529.19, 15299.61], "total": 81366.4, "meta_anual": 240177.12, "meta_ac": 116289.12, "pct": 70.0}, {"regiao": "SÃO PAULO", "cod": 556, "nome": "FERNANDO LEMOS RIBEIRO - ME", "meses": [7071.15, 82901.18, 64241.26, 52539.17, 36715.15, 40970.55], "total": 284438.46, "meta_anual": 627344.33, "meta_ac": 312520.33, "pct": 91.0}, {"regiao": "SUDESTE", "cod": 16, "nome": "M.H REPRESENTAÇÕES", "meses": [243162.91, 226791.98, 293559.97, 315883.05, 194373.35, 64679.97], "total": 1338451.23, "meta_anual": 2750798.89, "meta_ac": 1413550.89, "pct": 94.7}, {"regiao": "SUDESTE", "cod": 44, "nome": "P.G.A. REPRES. COM. LTDA", "meses": [57156.5, 80828.84, 151332.03, 136050.12, 137332.61, 29487], "total": 592187.1, "meta_anual": 1930875.34, "meta_ac": 880495.34, "pct": 67.3}, {"regiao": "SUDESTE", "cod": 66, "nome": "DANCAR REPRES. LTDA", "meses": [40641.75, 104000.24, 68272.96, 59270.43, 95364.08, 42804.94], "total": 410354.4, "meta_anual": 1047521.99, "meta_ac": 518561.99, "pct": 79.1}, {"regiao": "SUDESTE", "cod": 70, "nome": "KALHAMBEKS COM. REPRES. LTDA", "meses": [71618.48, 69985.65, 40479.38, 78002.73, 76504.51, 40207.23], "total": 376797.98, "meta_anual": 711052.13, "meta_ac": 377436.13, "pct": 99.8}, {"regiao": "SUDESTE", "cod": 109, "nome": "SR REPRESENTACOES LTDA", "meses": [27808.34, 37002.78, 100066.64, 81747.65, 63347.38, 52076.67], "total": 362049.46, "meta_anual": 862751.12, "meta_ac": 395271.12, "pct": 91.6}, {"regiao": "SUDESTE", "cod": 110, "nome": "DNB CAJURU REPRES COM DE PCS P/ VEIC LTD", "meses": [103441.18, 114567.84, 168636.3, 191686.28, 136750.07, 167194.19], "total": 882275.86, "meta_anual": 1574111.02, "meta_ac": 779627.02, "pct": 113.2}, {"regiao": "SUDESTE", "cod": 115, "nome": "CISMAR REPRES COMERCIAIS S/S LTDA", "meses": [41654.91, 49823.39, 27234.68, 53217.87, 27641.37, 24240.03], "total": 223812.25, "meta_anual": 458966.3, "meta_ac": 243670.3, "pct": 91.9}, {"regiao": "SUDESTE", "cod": 120, "nome": "FELICIO REPRESENTACOES LTDA - ME", "meses": [102906.08, 91403.16, 153962.6, 126941.1, 142030.34, 87915.18], "total": 705158.46, "meta_anual": 1478339.24, "meta_ac": 726079.24, "pct": 97.1}, {"regiao": "SUDESTE", "cod": 555, "nome": "REI AUTO PARTS - DIRETO", "meses": [175451.28, 150825.35, 109115.1, 166961.1, 152675.82, 192930.37], "total": 947959.02, "meta_anual": 2386070.63, "meta_ac": 1179322.63, "pct": 80.4}, {"regiao": "SUDESTE", "cod": 558, "nome": "PR REPRESENTACOES LTDA EPP", "meses": [113872.77, 117060.77, 182715.1, 215655.08, 166101.33, 84918.83], "total": 880323.88, "meta_anual": 3337157.54, "meta_ac": 1517349.54, "pct": 58.0}, {"regiao": "SUDESTE", "cod": 561, "nome": "JRM REPRESENTACOES LTDA ME", "meses": [273719.84, 167995.78, 179162.5, 175575.19, 142097.61, 72743.37], "total": 1011294.29, "meta_anual": 2245693.62, "meta_ac": 1188817.62, "pct": 85.1}, {"regiao": "SUL", "cod": 13, "nome": "REPRESENTAÇÕES J.T.LTDA", "meses": [251085.84, 284696.49, 284760.96, 374367.4, 287990.4, 188831.99], "total": 1671733.08, "meta_anual": 3144432.33, "meta_ac": 1616132.33, "pct": 103.4}, {"regiao": "SUL", "cod": 15, "nome": "L.C.SOARES REPRES.DE AUTO PECAS LTDA", "meses": [180312.64, 204112.62, 277192.9, 236955.74, 354054.47, 281918.73], "total": 1534547.1, "meta_anual": 3867641.26, "meta_ac": 1826969.26, "pct": 84.0}, {"regiao": "SUL", "cod": 45, "nome": "REI MASTER COM REP TRANSP TURISMO LTDA", "meses": [253244.6, 141125.17, 267407.37, 195636.41, 247925.49, 133364.03], "total": 1238703.07, "meta_anual": 2884417.77, "meta_ac": 1425601.77, "pct": 86.9}, {"regiao": "SUL", "cod": 54, "nome": "FREIOBENS COM. DE AUTO PEÇAS LTDA", "meses": [131291.03, 129095.34, 188568.38, 154758.15, 160556.56, 114578.31], "total": 878847.77, "meta_anual": 1757068.37, "meta_ac": 880224.37, "pct": 99.8}, {"regiao": "SUL", "cod": 67, "nome": "AMILCAR REPRESENTACOES COMERCIAIS LTDA", "meses": [183036.18, 474133.82, 495819.12, 426391.95, 391515.25, 112866.99], "total": 2083763.31, "meta_anual": 4962086, "meta_ac": 2440014, "pct": 85.4}, {"regiao": "SUL", "cod": 123, "nome": "F T C CATARINENSE REPRESENTACOES COMERCIAIS LTDA", "meses": [85114.39, 138651.89, 73589.81, 108714.56, 126340.69, 69339.78], "total": 601751.12, "meta_anual": 2119814.28, "meta_ac": 1008998.28, "pct": 59.6}, {"regiao": "SUL", "cod": 126, "nome": "GC & GC REPRESENTACOES LTDA", "meses": [30811.69, 23679.14, 18780.24, 45748.04, 17062.36, 37238.52], "total": 173319.99, "meta_anual": 382774.83, "meta_ac": 190446.83, "pct": 91.0}], "meses": [{"mes": "Janeiro", "meta": 4404341.65, "real": 4411310.01}, {"mes": "Fevereiro", "meta": 5188535.35, "real": 5182295.35}, {"mes": "Março", "meta": 7149406, "real": 6600325.42}, {"mes": "Abril", "meta": 6499460, "real": 6719288.41}, {"mes": "Maio", "meta": 6499460, "real": 5359609.04}, {"mes": "Junho", "meta": 6499460, "real": 3930022.91}, {"mes": "Julho", "meta": 0, "real": 0}, {"mes": "Agosto", "meta": 0, "real": 0}, {"mes": "Setembro", "meta": 0, "real": 0}, {"mes": "Outubro", "meta": 0, "real": 0}, {"mes": "Novembro", "meta": 0, "real": 0}, {"mes": "Dezembro", "meta": 0, "real": 0}], "kpi": {"meta_anual_mi": 73937531, "meta_ac": 36240663, "real": 32202851.14, "dif": -4037811.86, "pct": 88.9}, "exportacao": {"meta_ac": 3050114, "real": 3773480.19, "pct": 123.7}, "canais": [{"nm": "Exportação", "pct": 123.7}, {"nm": "Trading", "pct": 89.8}, {"nm": "Indústria REI", "pct": 68.0}]};</script>
+
+<!-- TELA 1 -->
+<section class="screen" id="s1">
+ <header>
+  <h1>PAINEL DE VENDAS <span>2026</span> — MERCADO INTERNO</h1>
+  <div class="hinfo"><b id="clock1"></b><br>Dados até <b>JUNHO/2026</b></div>
+ </header>
+ <div class="t1-top">
+  <div class="kpi main">
+   <div class="lbl">Meta acumulada no ano</div>
+   <div class="val" id="k-pct"></div>
+   <div class="sub" id="k-status"></div>
+  </div>
+  <div class="kpi"><div class="lbl">Distância da meta</div><div class="val" id="k-gap"></div><div class="sub">pontos percentuais</div></div>
+  <div class="kpi"><div class="lbl">Meta anual realizada</div><div class="val" id="k-anualpct"></div><div class="sub" id="k-anualsub"></div></div>
+  <div class="kpi"><div class="lbl">Último mês fechado</div><div class="val" id="k-ultmes"></div><div class="sub" id="k-ultmesnm"></div></div>
+ </div>
+ <div class="t1-mid" id="regioes"></div>
+ <div class="t1-bot">
+  <h3>% da meta atingida por mês — linha = 100%</h3>
+  <div class="chartwrap"><canvas id="chMes"></canvas></div>
+ </div>
+</section>
+
+<!-- TELA 2 -->
+<section class="screen" id="s2">
+ <header>
+  <h1>RANKING <span>REPRESENTANTES</span> — % DA META ACUMULADA</h1>
+  <div class="hinfo"><b id="clock2"></b><br>Dados até <b>JUNHO/2026</b></div>
+ </header>
+ <div class="rank" id="rank"></div>
+ <div class="legend">
+  <span><i class="bg-ok"></i>Meta atingida (≥100%)</span>
+  <span><i class="bg-warn"></i>Próximo (85–99%)</span>
+  <span><i class="bg-bad"></i>Abaixo (&lt;85%)</span>
+ </div>
+</section>
+
+<!-- TELA 3 -->
+<section class="screen" id="s3">
+ <header>
+  <h1>DESTAQUES <span>&amp; ALERTAS</span></h1>
+  <div class="hinfo"><b id="clock3"></b><br>Dados até <b>JUNHO/2026</b></div>
+ </header>
+ <div class="t3-grid">
+  <div class="panel"><h3 class="ok">🏆 Top 5 — acima da meta</h3><div class="hl" id="top5"></div></div>
+  <div class="panel"><h3 class="bad">⚠️ Atenção — maiores desvios</h3><div class="hl" id="bot5"></div></div>
+  <div class="panel"><h3>📊 Regiões — % da meta acumulada</h3><div class="chartwrap"><canvas id="chReg"></canvas></div></div>
+  <div class="panel"><h3>🌎 Outros canais</h3><div class="chan" id="canais"></div></div>
+ </div>
+</section>
+
+<div class="dots" id="dots"></div>
+<footer>Atualização automática de tela a cada 25s</footer>
+
+<script>
+const pf = (v,d=1) => v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d})+'%';
+const cls = p => p>=100?'ok':(p>=85?'warn':'bad');
+const col = p => p>=100?'#22c55e':(p>=85?'#f59e0b':'#ef4444');
+const shortName = n => n.replace(/\s+(REPRESENTA\S*|REPRES\.?|COM\.?|COMERCIO|COMERCIAIS?|LTDA.*|S\/C.*|EPP.*|ME$|CIA\.?|E\s+CIA.*|DE\s+AUT\S*|PCS.*|P\/.*|IND\.?|AUTO\s*PARTS)\b/gi,'').replace(/[\s\-,.&]+$/,'').trim();
+
+// KPIs
+const K=D.kpi;
+const gap=K.pct-100;
+document.getElementById('k-pct').textContent=pf(K.pct);
+document.getElementById('k-pct').className='val '+cls(K.pct);
+document.getElementById('k-status').textContent=K.pct>=100?'META ATINGIDA ✔':(K.pct>=85?'PRÓXIMO DA META':'ABAIXO DA META');
+const ge=document.getElementById('k-gap');
+ge.textContent=(gap>=0?'+':'')+gap.toLocaleString('pt-BR',{maximumFractionDigits:1})+' p.p.';
+ge.className='val '+(gap>=0?'ok':'bad');
+const anualPct=K.real/K.meta_anual_mi*100;
+document.getElementById('k-anualpct').textContent=pf(anualPct);
+document.getElementById('k-anualsub').textContent='esperado até aqui: '+pf(K.meta_ac/K.meta_anual_mi*100);
+const done=D.meses.filter(m=>m.real>0);
+const last=done[done.length-1];const lastPct=last.real/last.meta*100;
+const le=document.getElementById('k-ultmes');
+le.textContent=pf(lastPct);le.className='val '+cls(lastPct);
+document.getElementById('k-ultmesnm').textContent=last.mes.toUpperCase();
+
+// Regiões (cards tela 1)
+const regs=[...D.regioes].sort((a,b)=>b.pct-a.pct);
+document.getElementById('regioes').innerHTML=regs.map((r,i)=>{
+ const nm=r.nome.replace('REGIÃO ','').replace('GRANDE SÃO PAULO','SÃO PAULO');
+ const g=r.pct-100;
+ return `<div class="reg"><div class="nm">${i+1}º · ${nm}</div><div class="pc ${cls(r.pct)}">${pf(r.pct)}</div>
+ <div class="bar"><i style="width:${Math.min(r.pct,100)}%;background:${col(r.pct)}"></i></div>
+ <div class="vl">${g>=0?'+':''}${g.toLocaleString('pt-BR',{maximumFractionDigits:1})} p.p. vs meta</div></div>`;}).join('');
+
+// Ranking
+const reps=[...D.reps].sort((a,b)=>b.pct-a.pct);
+document.getElementById('rank').innerHTML=reps.map((r,i)=>
+ `<div class="rrow"><div class="pos">${i+1}º</div>
+ <div class="nm">${shortName(r.nome)} <small>· ${r.regiao.substring(0,3)}</small></div>
+ <div class="bar"><i style="width:${Math.min(r.pct,100)}%;background:${col(r.pct)}"></i></div>
+ <div class="pct ${cls(r.pct)}">${r.pct.toFixed(0)}%</div></div>`).join('');
+
+// Top/Bottom 5
+const medals=['🥇','🥈','🥉','4º','5º'];
+document.getElementById('top5').innerHTML=reps.slice(0,5).map((r,i)=>
+ `<div class="hrow"><div class="medal">${medals[i]}</div>
+ <div class="nm">${shortName(r.nome)} <small>· ${r.regiao}</small></div>
+ <div class="vl">+${(r.pct-100).toFixed(0)} p.p.</div><div class="pct ok">${r.pct.toFixed(0)}%</div></div>`).join('');
+document.getElementById('bot5').innerHTML=[...reps].reverse().slice(0,5).map(r=>
+ `<div class="hrow"><div class="medal">🔻</div>
+ <div class="nm">${shortName(r.nome)} <small>· ${r.regiao}</small></div>
+ <div class="vl">${(r.pct-100).toFixed(0)} p.p.</div><div class="pct bad">${r.pct.toFixed(0)}%</div></div>`).join('');
+
+// Canais
+document.getElementById('canais').innerHTML=D.canais.map(c=>
+ `<div class="chanc"><div class="nm">${c.nm}</div><div class="pc ${cls(c.pct)}">${pf(c.pct)}</div><div class="vl">da meta acumulada</div></div>`).join('');
+
+// Charts
+Chart.defaults.color='#8fa2c4';Chart.defaults.font.size=16;Chart.defaults.font.family="'Segoe UI',Arial";
+const linha100={id:'l100',afterDraw(ch){const y=ch.scales.y.getPixelForValue(100);const c=ch.ctx;
+ c.save();c.strokeStyle='#8fa2c4';c.setLineDash([8,6]);c.lineWidth=2;
+ c.beginPath();c.moveTo(ch.chartArea.left,y);c.lineTo(ch.chartArea.right,y);c.stroke();c.restore();}};
+new Chart(document.getElementById('chMes'),{type:'bar',plugins:[linha100],
+ data:{labels:done.map(m=>m.mes.substring(0,3).toUpperCase()),
+  datasets:[{data:done.map(m=>+(m.real/m.meta*100).toFixed(1)),
+   backgroundColor:done.map(m=>col(m.real/m.meta*100)),borderRadius:8,maxBarThickness:90}]},
+ options:{responsive:true,maintainAspectRatio:false,animation:false,
+  plugins:{legend:{display:false},tooltip:{enabled:false},
+   },
+  scales:{x:{grid:{display:false},ticks:{font:{size:18,weight:'700'}}},
+   y:{grid:{color:'#1e2a44'},ticks:{callback:v=>v+'%'},suggestedMax:115,beginAtZero:true}}}});
+new Chart(document.getElementById('chReg'),{type:'bar',plugins:[linha100],
+ data:{labels:regs.map(r=>r.nome.replace('REGIÃO ','').replace('GRANDE SÃO PAULO','SÃO PAULO')),
+  datasets:[{data:regs.map(r=>r.pct),backgroundColor:regs.map(r=>col(r.pct)),borderRadius:8,maxBarThickness:70}]},
+ options:{responsive:true,maintainAspectRatio:false,animation:false,
+  plugins:{legend:{display:false},tooltip:{enabled:false}},
+  scales:{x:{grid:{display:false},ticks:{font:{size:14,weight:'600'}}},
+   y:{grid:{color:'#1e2a44'},ticks:{callback:v=>v+'%'},suggestedMax:115,beginAtZero:true}}}});
+
+// Relógio + rotação
+function tick(){const n=new Date();const s=n.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'})+'  '+n.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+ ['clock1','clock2','clock3'].forEach(id=>document.getElementById(id).textContent=s);}
+tick();setInterval(tick,30000);
+const screens=['s1','s2','s3'];let cur=0;
+document.getElementById('dots').innerHTML=screens.map((_,i)=>`<div class="dot" id="d${i}"></div>`).join('');
+function show(i){screens.forEach((s,j)=>{document.getElementById(s).classList.toggle('active',j===i);
+ document.getElementById('d'+j).classList.toggle('on',j===i);});}
+show(0);
+setInterval(()=>{cur=(cur+1)%screens.length;show(cur);},25000);
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){cur=(cur+1)%3;show(cur);}if(e.key==='ArrowLeft'){cur=(cur+2)%3;show(cur);}});
+</script>
+</body>
+</html>
